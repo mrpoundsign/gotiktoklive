@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/erni27/imcache"
-	pb "github.com/steampoweredtaco/gotiktoklive/proto"
+	pb "github.com/mrpoundsign/gotiktoklive/proto"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	pb "github.com/steampoweredtaco/gotiktoklive/proto"
+	pb "github.com/mrpoundsign/gotiktoklive/proto"
 	"go.uber.org/ratelimit"
 	"google.golang.org/protobuf/proto"
 )
