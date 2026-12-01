@@ -1,4 +1,4 @@
-module github.com/steampoweredtaco/gotiktoklive
+module github.com/mrpoundsign/gotiktoklive
 
 go 1.23.0
 

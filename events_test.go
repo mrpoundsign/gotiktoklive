@@ -3,7 +3,7 @@ package gotiktoklive
 import (
 	"testing"
 
-	pb "github.com/steampoweredtaco/gotiktoklive/proto"
+	pb "github.com/mrpoundsign/gotiktoklive/proto"
 	"google.golang.org/protobuf/proto"
 )
 

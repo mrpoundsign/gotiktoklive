@@ -19,7 +19,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/net/context"
 
-	pb "github.com/steampoweredtaco/gotiktoklive/proto"
+	pb "github.com/mrpoundsign/gotiktoklive/proto"
 
 	"google.golang.org/protobuf/proto"
 )
