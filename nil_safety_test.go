@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/cookiejar"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -44,8 +45,78 @@ func TestToUserAvatarLargeWithNilAvatarJpg(t *testing.T) {
 	if got == nil {
 		t.Fatal("toUser() returned nil")
 	}
-	if got.ProfilePicture != nil {
-		t.Fatalf("ProfilePicture = %+v, want nil when AvatarJpg is nil", got.ProfilePicture)
+	want := []string{"https://example.com/a.jpg"}
+	if got.ProfilePicture == nil || !reflect.DeepEqual(got.ProfilePicture.Urls, want) {
+		t.Fatalf("ProfilePicture = %+v, want Urls=%v", got.ProfilePicture, want)
+	}
+}
+
+func TestToUserAvatarFallbackPreference(t *testing.T) {
+	tests := []struct {
+		name string
+		user *pb.User
+		want []string
+	}{
+		{
+			name: "prefers AvatarLarge when all fields present",
+			user: &pb.User{
+				AvatarLarge:  &pb.Image{UrlList: []string{"  ", "https://example.com/large.webp  "}},
+				AvatarJpg:    &pb.Image{UrlList: []string{"https://example.com/jpg.jpg"}},
+				AvatarMedium: &pb.Image{UrlList: []string{"https://example.com/medium.webp"}},
+				AvatarThumb:  &pb.Image{UrlList: []string{"https://example.com/thumb.webp"}},
+			},
+			want: []string{"https://example.com/large.webp"},
+		},
+		{
+			name: "falls back to AvatarJpg when AvatarLarge is empty or whitespace",
+			user: &pb.User{
+				AvatarLarge:  &pb.Image{UrlList: []string{"", "   "}},
+				AvatarJpg:    &pb.Image{UrlList: []string{"https://example.com/jpg.jpg"}},
+				AvatarMedium: &pb.Image{UrlList: []string{"https://example.com/medium.webp"}},
+				AvatarThumb:  &pb.Image{UrlList: []string{"https://example.com/thumb.webp"}},
+			},
+			want: []string{"https://example.com/jpg.jpg"},
+		},
+		{
+			name: "falls back to AvatarMedium when AvatarLarge and AvatarJpg are nil",
+			user: &pb.User{
+				AvatarMedium: &pb.Image{UrlList: []string{"https://example.com/medium.webp"}},
+				AvatarThumb:  &pb.Image{UrlList: []string{"https://example.com/thumb.webp"}},
+			},
+			want: []string{"https://example.com/medium.webp"},
+		},
+		{
+			name: "falls back to AvatarThumb when only AvatarThumb is set",
+			user: &pb.User{
+				AvatarThumb: &pb.Image{UrlList: []string{"https://example.com/thumb.webp"}},
+			},
+			want: []string{"https://example.com/thumb.webp"},
+		},
+		{
+			name: "nil ProfilePicture when all avatar fields are nil or empty",
+			user: &pb.User{
+				AvatarLarge:  &pb.Image{},
+				AvatarJpg:    &pb.Image{UrlList: []string{""}},
+				AvatarMedium: nil,
+				AvatarThumb:  &pb.Image{UrlList: []string{"\t"}},
+			},
+			want: nil,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := toUser(tc.user)
+			if tc.want == nil {
+				if got.ProfilePicture != nil {
+					t.Fatalf("ProfilePicture = %+v, want nil", got.ProfilePicture)
+				}
+				return
+			}
+			if got.ProfilePicture == nil || !reflect.DeepEqual(got.ProfilePicture.Urls, tc.want) {
+				t.Fatalf("ProfilePicture = %+v, want Urls=%v", got.ProfilePicture, tc.want)
+			}
+		})
 	}
 }
 

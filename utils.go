@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/erni27/imcache"
@@ -484,9 +485,9 @@ func toUser(u *pb.User) *User {
 		Nickname: u.Nickname,
 	}
 
-	if u.AvatarLarge != nil && u.AvatarJpg != nil && u.AvatarJpg.UrlList != nil {
+	if urls := firstNonEmptyImageURLs(u.GetAvatarLarge(), u.GetAvatarJpg(), u.GetAvatarMedium(), u.GetAvatarThumb()); len(urls) > 0 {
 		user.ProfilePicture = &ProfilePicture{
-			Urls: u.AvatarJpg.UrlList,
+			Urls: urls,
 		}
 	}
 
@@ -510,6 +511,24 @@ func toUser(u *pb.User) *User {
 		}
 	}
 	return &user
+}
+
+func firstNonEmptyImageURLs(imgs ...*pb.Image) []string {
+	for _, img := range imgs {
+		if img == nil {
+			continue
+		}
+		var out []string
+		for _, u := range img.GetUrlList() {
+			if trimmed := strings.TrimSpace(u); trimmed != "" {
+				out = append(out, trimmed)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	return nil
 }
 
 func toUserIdentity(uid *pb.UserIdentity) *UserIdentity {
