@@ -33,6 +33,15 @@ func getRandomDeviceID() string {
 }
 
 func parseMsg(msg *pb.WebcastResponse_Message, warnHandler func(...interface{}), debugHandler func(...interface{}), enableExperimentalEvents bool) (out Event, err error) {
+	// Recover from panics while parsing a single message (for example, unexpected
+	// nil fields in a server payload). Without this, a single malformed message
+	// crashes the readSocket goroutine and brings down the whole process.
+	defer func() {
+		if r := recover(); r != nil {
+			out = nil
+			err = fmt.Errorf("recovered from panic while parsing message %q: %v", msg.GetMethod(), r)
+		}
+	}()
 	tReflect, err := protoregistry.GlobalTypes.FindMessageByName(protoreflect.FullName(msg.Method))
 	if err != nil {
 		base := base64.RawStdEncoding.EncodeToString(msg.Payload)
@@ -143,13 +152,15 @@ func parseMsg(msg *pb.WebcastResponse_Message, warnHandler func(...interface{}),
 			isHistory: msg.IsHistory || cachedHistory(cm.GetMsgId()),
 		}, nil
 	case *pb.WebcastRoomMessage:
+		cm := pt.GetCommon()
+		msgID := cm.GetMsgId()
 		return RoomEvent{
-			MessageID: pt.Common.MsgId,
-			Timestamp: pt.Common.CreateTime,
-			Type:      pt.Common.Method,
+			MessageID: msgID,
+			Timestamp: cm.GetCreateTime(),
+			Type:      cm.GetMethod(),
 			// TODO: Make this actually use pieces list and fill out the format text correctly.
-			Message:   pt.Common.DisplayText.DefaultPattern,
-			isHistory: msg.IsHistory || cachedHistory(pt.Common.MsgId),
+			Message:   cm.GetDisplayText().GetDefaultPattern(),
+			isHistory: msg.IsHistory || (msgID != 0 && cachedHistory(msgID)),
 		}, nil
 	case *pb.WebcastRoomUserSeqMessage:
 		cm := pt.GetCommon()
@@ -160,12 +171,14 @@ func parseMsg(msg *pb.WebcastResponse_Message, warnHandler func(...interface{}),
 			isHistory: msg.IsHistory || cachedHistory(cm.GetMsgId()),
 		}, nil
 	case *pb.WebcastSocialMessage:
+		cm := pt.GetCommon()
+		msgID := cm.GetMsgId()
 		return UserEvent{
-			MessageID: pt.Common.MsgId,
-			Timestamp: pt.Common.CreateTime,
-			Event:     toUserType(pt.Common.DisplayText.Key),
+			MessageID: msgID,
+			Timestamp: cm.GetCreateTime(),
+			Event:     toUserType(cm.GetDisplayText().GetKey()),
 			User:      toUser(pt.User),
-			isHistory: msg.IsHistory || cachedHistory(pt.Common.MsgId),
+			isHistory: msg.IsHistory || (msgID != 0 && cachedHistory(msgID)),
 		}, nil
 	case *pb.WebcastGiftMessage:
 		if pt.GiftId == 0 && pt.User == nil {

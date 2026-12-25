@@ -122,6 +122,26 @@ func TestParseMsgNilSubmessages(t *testing.T) {
 			method: "WebcastLikeMessage",
 			msg:    &pb.WebcastLikeMessage{Count: 5, Total: 10},
 		},
+		{
+			name:   "WebcastRoomMessage with nil Common",
+			method: "WebcastRoomMessage",
+			msg:    &pb.WebcastRoomMessage{},
+		},
+		{
+			name:   "WebcastRoomMessage with nil DisplayText",
+			method: "WebcastRoomMessage",
+			msg:    &pb.WebcastRoomMessage{Common: &pb.Common{MsgId: 950001}},
+		},
+		{
+			name:   "WebcastSocialMessage with nil Common",
+			method: "WebcastSocialMessage",
+			msg:    &pb.WebcastSocialMessage{},
+		},
+		{
+			name:   "WebcastSocialMessage with nil DisplayText",
+			method: "WebcastSocialMessage",
+			msg:    &pb.WebcastSocialMessage{Common: &pb.Common{MsgId: 950002}},
+		},
 	}
 
 	for _, tc := range tests {
@@ -146,5 +166,15 @@ func TestParseMsgNilSubmessages(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestParseMsgRecoverPanic(t *testing.T) {
+	ev, err := parseMsg(nil, func(...interface{}) {}, func(...interface{}) {}, false)
+	if ev != nil {
+		t.Fatalf("parseMsg(nil) event = %+v, want nil", ev)
+	}
+	if err == nil || !strings.Contains(err.Error(), "recovered from panic") {
+		t.Fatalf("parseMsg(nil) err = %v, want recovered panic error", err)
 	}
 }
