@@ -174,6 +174,20 @@ func parseMsg(msg *pb.WebcastResponse_Message, warnHandler func(...interface{}),
 		cm := pt.GetCommon()
 		gift := pt.GetGift()
 
+		var iconURLs []string
+		if src := gift.GetIcon().GetUrlList(); len(src) > 0 {
+			iconURLs = make([]string, len(src))
+			copy(iconURLs, src)
+		}
+		var imageURLs []string
+		if src := gift.GetImage().GetUrlList(); len(src) > 0 {
+			imageURLs = make([]string, len(src))
+			copy(imageURLs, src)
+		} else if src := gift.GetPreviewImage().GetUrlList(); len(src) > 0 {
+			imageURLs = make([]string, len(src))
+			copy(imageURLs, src)
+		}
+
 		return GiftEvent{
 			MessageID:    cm.GetMsgId(),
 			Timestamp:    cm.GetCreateTime(),
@@ -188,6 +202,8 @@ func parseMsg(msg *pb.WebcastResponse_Message, warnHandler func(...interface{}),
 			ToUserID:     int64(pt.GetUserGiftReciever().GetUserId()),
 			User:         toUser(pt.User),
 			UserIdentity: toUserIdentity(pt.UserIdentity),
+			IconURLs:     iconURLs,
+			ImageURLs:    imageURLs,
 			isHistory:    msg.IsHistory || cachedHistory(cm.GetMsgId()),
 			IsComboGift:  pt.GroupId != 0,
 		}, nil

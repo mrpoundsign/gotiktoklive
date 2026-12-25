@@ -96,6 +96,8 @@ type GiftEvent struct {
 	ToUserID     int64
 	User         *User
 	UserIdentity *UserIdentity
+	IconURLs     []string
+	ImageURLs    []string
 	isHistory    bool
 	GroupID      int64
 	IsComboGift  bool

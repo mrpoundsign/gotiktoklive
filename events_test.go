@@ -253,3 +253,102 @@ func TestParseBarrageMessage(t *testing.T) {
 		}
 	})
 }
+
+func TestParseGiftMessageIconAndImageURLs(t *testing.T) {
+	t.Run("icon and image populated", func(t *testing.T) {
+		iconSrc := []string{"https://example.com/nana_surge_icon.webp", "https://example.com/nana_surge_icon2.webp"}
+		imageSrc := []string{"https://example.com/nana_surge_image.webp"}
+		msg := &pb.WebcastGiftMessage{
+			Common:      &pb.Common{MsgId: 940001, CreateTime: 1700000400000},
+			GiftId:      11223,
+			GroupId:     55501,
+			RepeatCount: 2,
+			RepeatEnd:   0,
+			Gift: &pb.GiftStruct{
+				Id:           11223,
+				Name:         "Nana Surge",
+				DiamondCount: 5,
+				Type:         1,
+				Icon:         &pb.Image{UrlList: iconSrc},
+				Image:        &pb.Image{UrlList: imageSrc},
+				PreviewImage: &pb.Image{UrlList: []string{"https://example.com/nana_surge_preview.webp"}},
+			},
+			User: &pb.User{Id: 501, DisplayId: "gifter", Nickname: "Gifter"},
+		}
+
+		ev := mustParseProtoMessage(t, "WebcastGiftMessage", msg, false)
+		gEv, ok := ev.(GiftEvent)
+		if !ok {
+			t.Fatalf("event type = %T, want GiftEvent", ev)
+		}
+		if len(gEv.IconURLs) != 2 || gEv.IconURLs[0] != iconSrc[0] || gEv.IconURLs[1] != iconSrc[1] {
+			t.Fatalf("IconURLs = %v, want %v", gEv.IconURLs, iconSrc)
+		}
+		if len(gEv.ImageURLs) != 1 || gEv.ImageURLs[0] != imageSrc[0] {
+			t.Fatalf("ImageURLs = %v, want %v", gEv.ImageURLs, imageSrc)
+		}
+		// Ensure returned slices are independent defensive copies (not aliasing protobuf slices).
+		gEv.IconURLs[0] = "mutated"
+		gEv.ImageURLs[0] = "mutated"
+		ev2 := mustParseProtoMessage(t, "WebcastGiftMessage", msg, false)
+		gEv2 := ev2.(GiftEvent)
+		if gEv2.IconURLs[0] != iconSrc[0] || gEv2.ImageURLs[0] != imageSrc[0] {
+			t.Fatalf("expected defensive copies for IconURLs/ImageURLs")
+		}
+	})
+
+	t.Run("preview image fallback", func(t *testing.T) {
+		msg := &pb.WebcastGiftMessage{
+			Common:      &pb.Common{MsgId: 940002, CreateTime: 1700000400001},
+			GiftId:      44556,
+			RepeatCount: 1,
+			Gift: &pb.GiftStruct{
+				Id:           44556,
+				Name:         "Popular Vote",
+				DiamondCount: 1,
+				Type:         1,
+				PreviewImage: &pb.Image{UrlList: []string{"https://example.com/popular_vote_preview.webp"}},
+			},
+			User: &pb.User{Id: 502, DisplayId: "voter", Nickname: "Voter"},
+		}
+
+		ev := mustParseProtoMessage(t, "WebcastGiftMessage", msg, false)
+		gEv, ok := ev.(GiftEvent)
+		if !ok {
+			t.Fatalf("event type = %T, want GiftEvent", ev)
+		}
+		if len(gEv.IconURLs) != 0 {
+			t.Fatalf("IconURLs = %v, want empty", gEv.IconURLs)
+		}
+		if len(gEv.ImageURLs) != 1 || gEv.ImageURLs[0] != "https://example.com/popular_vote_preview.webp" {
+			t.Fatalf("ImageURLs = %v, want preview image URL", gEv.ImageURLs)
+		}
+	})
+
+	t.Run("icon only", func(t *testing.T) {
+		msg := &pb.WebcastGiftMessage{
+			Common:      &pb.Common{MsgId: 940003, CreateTime: 1700000400002},
+			GiftId:      77889,
+			RepeatCount: 1,
+			Gift: &pb.GiftStruct{
+				Id:           77889,
+				Name:         "Super Popular",
+				DiamondCount: 9,
+				Icon:         &pb.Image{UrlList: []string{"https://example.com/super_popular_icon.webp"}},
+			},
+			User: &pb.User{Id: 503, DisplayId: "fan", Nickname: "Fan"},
+		}
+
+		ev := mustParseProtoMessage(t, "WebcastGiftMessage", msg, false)
+		gEv, ok := ev.(GiftEvent)
+		if !ok {
+			t.Fatalf("event type = %T, want GiftEvent", ev)
+		}
+		if len(gEv.IconURLs) != 1 || gEv.IconURLs[0] != "https://example.com/super_popular_icon.webp" {
+			t.Fatalf("IconURLs = %v, want icon URL", gEv.IconURLs)
+		}
+		if gEv.ImageURLs != nil {
+			t.Fatalf("ImageURLs = %v, want nil", gEv.ImageURLs)
+		}
+	})
+}

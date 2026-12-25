@@ -100,6 +100,14 @@ func TestParseMsgNilSubmessages(t *testing.T) {
 			msg:    &pb.WebcastGiftMessage{GiftId: 1},
 		},
 		{
+			name:   "WebcastGiftMessage with Gift having nil Icon, Image, PreviewImage",
+			method: "WebcastGiftMessage",
+			msg: &pb.WebcastGiftMessage{
+				GiftId: 2,
+				Gift:   &pb.GiftStruct{Id: 2, Name: "NoArt"},
+			},
+		},
+		{
 			name:   "WebcastQuestionNewMessage with nil Details, Common",
 			method: "WebcastQuestionNewMessage",
 			msg:    &pb.WebcastQuestionNewMessage{},
@@ -131,6 +139,11 @@ func TestParseMsgNilSubmessages(t *testing.T) {
 			}
 			if ev == nil {
 				t.Fatalf("parseMsg(%s) returned nil event", tc.method)
+			}
+			if gEv, ok := ev.(GiftEvent); ok {
+				if gEv.IconURLs != nil || gEv.ImageURLs != nil {
+					t.Fatalf("parseMsg(%s) IconURLs=%v ImageURLs=%v, want nil", tc.method, gEv.IconURLs, gEv.ImageURLs)
+				}
 			}
 		})
 	}
